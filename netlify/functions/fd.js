@@ -20,7 +20,7 @@ exports.handler = async (event) => {
 
   const url = new URL('https://api.football-data.org/v4/' + path);
   PARAMS.forEach((k) => {
-    if (/^[\w-]+$/.test(q[k] || '')) url.searchParams.set(k, q[k]);
+    if (/^[\w,-]+$/.test(q[k] || '')) url.searchParams.set(k, q[k]);
   });
 
   try {
