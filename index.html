@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis H2H Sepak Bola</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF1F5; --card:#fff; --ink:#0E1726; --muted:#5A6577; --line:#D8DEE7;
+  --win:#1F7A4D; --draw:#C98F00; --loss:#C8372D; --navy:#12244A;
+  --head:'Archivo',Arial,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.5;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--draw);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
+h1{font-family:var(--head);font-weight:800;font-size:clamp(1.7rem,5vw,2.5rem);letter-spacing:-.01em;padding:28px 0 4px}
+.sub{color:var(--muted);margin-bottom:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+select,button{font:inherit;width:100%;padding:11px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button{background:var(--navy);color:#fff;border:0;font-weight:500;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+h2{font-family:var(--head);font-weight:700;font-size:1.15rem;margin-bottom:12px}
+.vs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.team{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:700;font-size:1.1rem}
+.team img{width:36px;height:36px;object-fit:contain}
+.team.r{flex-direction:row-reverse;text-align:right}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:14px 0 8px;font-weight:500;color:#fff}
+.bar div{display:flex;align-items:center;justify-content:center;min-width:0}
+.legend{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;text-align:center}
+.stat b{display:block;font-family:var(--head);font-size:1.5rem}
+.stat span{font-size:.85rem;color:var(--muted)}
+ul.list{list-style:none;padding:0;margin-top:10px}
+ul.list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}
+.chips{display:flex;gap:6px;margin:6px 0 8px}
+.chip{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:500;font-size:.9rem}
+.W{background:var(--win)}.D{background:var(--draw)}.L{background:var(--loss)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.note{color:var(--muted);font-size:.85rem;margin-top:10px}
+.err{background:#FDECEA;border:1px solid #F3B7B1;color:#7A1F17;padding:12px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);border-top:0}
+@media(max-width:560px){.cols{grid-template-columns:1fr}.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Analisis H2H Sepak Bola</h1>
+  <p class="sub">Riwayat pertemuan, form terakhir, dan posisi klasemen dua tim.</p>
+
+  <div class="panel form">
+    <div class="full">
+      <label for="liga">Liga</label>
+      <select id="liga">
+        <option value="PL">Premier League</option>
+        <option value="PD">La Liga</option>
+        <option value="SA">Serie A</option>
+        <option value="BL1">Bundesliga</option>
+        <option value="FL1">Ligue 1</option>
+      </select>
+    </div>
+    <div><label for="tA">Tim A</label><select id="tA" disabled></select></div>
+    <div><label for="tB">Tim B</label><select id="tB" disabled></select></div>
+    <div class="full"><button id="go" disabled>Analisis</button></div>
+  </div>
+
+  <div id="out" aria-live="polite"></div>
+</div>
+
+<script>
+const API = '/.netlify/functions/fd';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+
+async function api(path, params = {}) {
+  const res = await fetch(API + '?' + new URLSearchParams({path, ...params}));
+  if (!res.ok) {
+    let msg = '';
+    try { msg = (await res.json()).message; } catch (e) {}
+    if (res.status === 429) msg = 'Batas 10 request per menit tercapai. Tunggu satu menit lalu coba lagi.';
+    throw new Error(msg || 'Gagal mengambil data (' + res.status + ').');
+  }
+  return res.json();
+}
+
+function seasonNow() {
+  const d = new Date();
+  return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
+}
+
+let teams = [];
+async function loadTeams() {
+  $('go').disabled = true; $('tA').disabled = $('tB').disabled = true;
+  $('out').innerHTML = '';
+  try {
+    const data = await api('competitions/' + $('liga').value + '/teams');
+    teams = data.teams.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const opts = teams.map((t) => '<option value="' + t.id + '">' + esc(t.shortName || t.name) + '</option>').join('');
+    $('tA').innerHTML = opts; $('tB').innerHTML = opts;
+    if (teams.length > 1) $('tB').selectedIndex = 1;
+    $('tA').disabled = $('tB').disabled = $('go').disabled = false;
+  } catch (e) {
+    $('out').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+}
+
+function view(m, id) {
+  const home = m.homeTeam.id === id;
+  const gf = home ? m.score.fullTime.home : m.score.fullTime.away;
+  const ga = home ? m.score.fullTime.away : m.score.fullTime.home;
+  return {gf, ga, r: gf > ga ? 'W' : gf < ga ? 'L' : 'D'};
+}
+const valid = (m) => m.score && m.score.fullTime && m.score.fullTime.home != null;
+const byDate = (a, b) => new Date(b.utcDate) - new Date(a.utcDate);
+const label = {W:'M', D:'S', L:'K'};
+
+function formBlock(t, matches) {
+  const last = matches.filter(valid).sort(byDate).slice(0, 5);
+  const gf = last.reduce((s, m) => s + view(m, t.id).gf, 0);
+  const ga = last.reduce((s, m) => s + view(m, t.id).ga, 0);
+  const n = last.length || 1;
+  const chips = last.map((m) => { const r = view(m, t.id).r; return '<span class="chip ' + r + '" title="' + esc(m.homeTeam.shortName + ' ' + m.score.fullTime.home + '-' + m.score.fullTime.away + ' ' + m.awayTeam.shortName) + '">' + label[r] + '</span>'; }).join('');
+  return '<div><b>' + esc(t.shortName || t.name) + '</b><div class="chips">' + (chips || 'Belum ada data') + '</div>' +
+    '<div class="note">Gol dicetak ' + (gf / n).toFixed(1) + ' · kebobolan ' + (ga / n).toFixed(1) + ' per laga</div></div>';
+}
+
+async function analyze() {
+  const idA = +$('tA').value, idB = +$('tB').value;
+  const A = teams.find((t) => t.id === idA), B = teams.find((t) => t.id === idB);
+  if (idA === idB) { $('out').innerHTML = '<div class="err">Pilih dua tim yang berbeda.</div>'; return; }
+  $('go').disabled = true; $('go').textContent = 'Mengambil data…';
+  const s = seasonNow(), q = (y) => ({status:'FINISHED', season:y, limit:100});
+  const [a0, a1, a2, b0, b1, st] = await Promise.allSettled([
+    api('teams/' + idA + '/matches', q(s)), api('teams/' + idA + '/matches', q(s - 1)), api('teams/' + idA + '/matches', q(s - 2)),
+    api('teams/' + idB + '/matches', q(s)), api('teams/' + idB + '/matches', q(s - 1)),
+    api('competitions/' + $('liga').value + '/standings', {season: s})
+  ]);
+  $('go').disabled = false; $('go').textContent = 'Analisis';
+
+  const ok = (r) => (r.status === 'fulfilled' ? r.value.matches : []);
+  if (a0.status === 'rejected' && b0.status === 'rejected') {
+    $('out').innerHTML = '<div class="err">' + esc(a0.reason.message) + '</div>'; return;
+  }
+  const aAll = [...ok(a0), ...ok(a1), ...ok(a2)], bAll = [...ok(b0), ...ok(b1)];
+  const h2h = aAll.filter((m) => valid(m) && (m.homeTeam.id === idB || m.awayTeam.id === idB)).sort(byDate);
+
+  let w = 0, d = 0, l = 0, goals = 0;
+  h2h.forEach((m) => { const v = view(m, idA); goals += v.gf + v.ga; if (v.r === 'W') w++; else if (v.r === 'D') d++; else l++; });
+  const n = h2h.length;
+  const pct = (x) => (n ? (x / n) * 100 : 0);
+
+  let table = '';
+  if (st.status === 'fulfilled') {
+    const rows = (st.value.standings.find((x) => x.type === 'TOTAL') || {}).table || [];
+    const pick = (t) => rows.find((r) => r.team.id === t.id);
+    const tr = (t) => { const r = pick(t); return r ? '<tr><td>' + esc(t.shortName || t.name) + '</td><td>' + r.position + '</td><td>' + r.playedGames + '</td><td>' + r.points + '</td><td>' + (r.goalDifference > 0 ? '+' : '') + r.goalDifference + '</td></tr>' : ''; };
+    table = '<div class="panel"><h2>Klasemen musim ini</h2><table><tr><th>Tim</th><th>Pos</th><th>Main</th><th>Poin</th><th>SG</th></tr>' + tr(A) + tr(B) + '</table></div>';
+  }
+
+  const missing = [a1, a2, b1].some((r) => r.status === 'rejected');
+  $('out').innerHTML =
+    '<div class="panel"><div class="vs"><div class="team"><img src="' + esc(A.crest || '') + '" alt="">' + esc(A.shortName || A.name) + '</div>' +
+    '<div class="team r"><img src="' + esc(B.crest || '') + '" alt="">' + esc(B.shortName || B.name) + '</div></div>' +
+    (n ? '<div class="bar" role="img" aria-label="' + w + ' menang, ' + d + ' seri, ' + l + ' kalah untuk ' + esc(A.shortName || A.name) + '">' +
+      '<div style="width:' + pct(w) + '%;background:var(--win)">' + (w || '') + '</div>' +
+      '<div style="width:' + pct(d) + '%;background:var(--draw)">' + (d || '') + '</div>' +
+      '<div style="width:' + pct(l) + '%;background:var(--loss)">' + (l || '') + '</div></div>' +
+      '<div class="legend"><span>' + esc(A.shortName || A.name) + ' menang ' + w + '</span><span>Seri ' + d + '</span><span>' + esc(B.shortName || B.name) + ' menang ' + l + '</span></div>' +
+      '<div class="stats"><div class="stat"><b>' + n + '</b><span>pertemuan</span></div><div class="stat"><b>' + (goals / n).toFixed(1) + '</b><span>gol per laga</span></div><div class="stat"><b>' + Math.max(w, l) + '</b><span>kemenangan terbanyak</span></div></div>' +
+      '<ul class="list">' + h2h.slice(0, 5).map((m) => '<li><span>' + fmtDate(m.utcDate) + ' · ' + esc(m.competition.name) + '</span><b>' + esc(m.homeTeam.shortName) + ' ' + m.score.fullTime.home + '–' + m.score.fullTime.away + ' ' + esc(m.awayTeam.shortName) + '</b></li>').join('') + '</ul>'
+      : '<p class="note">Belum ada pertemuan di data yang tersedia.</p>') +
+    '<p class="note">' + (missing ? 'Sebagian musim lama tidak tersedia di paket gratis, jadi H2H bisa lebih pendek dari kenyataan.' : 'Data H2H dari 3 musim terakhir.') + '</p></div>' +
+    '<div class="panel"><h2>Form 5 laga terakhir</h2><div class="cols">' + formBlock(A, aAll) + formBlock(B, bAll) + '</div><p class="note">M = menang, S = seri, K = kalah. Semua kompetisi.</p></div>' +
+    table;
+}
+
+$('liga').addEventListener('change', loadTeams);
+$('go').addEventListener('click', analyze);
+loadTeams();
+</script>
+</body>
+</html>
