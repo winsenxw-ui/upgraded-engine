@@ -3,28 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Analisis H2H Sepak Bola</title>
+<title>HubScore – Analisis H2H Sepak Bola</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#EEF1F5; --card:#fff; --ink:#0E1726; --muted:#5A6577; --line:#D8DEE7;
-  --win:#1F7A4D; --draw:#C98F00; --loss:#C8372D; --navy:#12244A;
+  --win:#1F7A4D; --draw:#C98F00; --loss:#C8372D; --navy:#12244A; --accent:#2F6BFF;
   --head:'Archivo',Arial,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
 body{font-family:var(--body);background:var(--bg);color:var(--ink);line-height:1.5;font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--draw);outline-offset:2px}
-.wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
-h1{font-family:var(--head);font-weight:800;font-size:clamp(1.7rem,5vw,2.5rem);letter-spacing:-.01em;padding:28px 0 4px}
-.sub{color:var(--muted);margin-bottom:20px}
+.top{background:var(--navy);border-bottom:3px solid var(--accent)}
+.top div{max-width:860px;margin:0 auto;padding:13px 16px;font-family:var(--head);font-weight:800;font-size:1.3rem;letter-spacing:-.01em;color:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 40px}
+h1{font-family:var(--head);font-weight:800;font-size:clamp(1.4rem,4.5vw,2rem);letter-spacing:-.01em;padding:22px 0 4px}
+.sub{color:var(--muted);margin-bottom:18px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.form .full{grid-column:1/-1}
 label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
 select,button{font:inherit;width:100%;padding:11px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
-button{background:var(--navy);color:#fff;border:0;font-weight:500;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
+.panel.liga{background:rgba(18,36,74,.9);border-color:var(--navy);margin-bottom:0}
+.panel.liga label{color:#fff}
+.follow{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 18px;color:var(--muted);font-size:.9rem}
+.follow>span{flex:0 0 100%}
+.follow a{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:500;text-decoration:none;background:rgba(18,36,74,.9);border-radius:999px;padding:9px 12px}
+.follow svg{width:16px;height:16px;fill:currentColor}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-bottom:4px}
+.date{flex:0 0 auto;width:68px;padding:8px 4px;text-align:center;cursor:pointer;line-height:1.25}
+.date b{display:block;font-family:var(--head);font-size:1.25rem}
+.date span{font-size:.75rem;color:var(--muted)}
+.date.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.date.on span{color:#dbe6ff}
+.match{display:block;text-align:center;padding:14px 12px;margin-bottom:10px;cursor:pointer;background:var(--card);border-radius:8px}
+.match .row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.match .t{display:flex;align-items:center;gap:8px;font-family:var(--head);font-weight:700;min-width:0}
+.match .t.r{flex-direction:row-reverse;text-align:right}
+.match .t.l{justify-content:flex-start}
+.match img{width:34px;height:34px;object-fit:contain;flex:0 0 auto}
+.match .vsx{font-family:var(--head);font-weight:800;color:var(--muted)}
+.match .time{margin-top:8px;font-size:.9rem;color:var(--muted)}
+.back{width:auto;background:#fff;margin-bottom:14px;padding:9px 14px;cursor:pointer}
+.hint{text-align:center;color:var(--muted);padding:26px 12px;border:1px dashed var(--line);border-radius:8px}
 h2{font-family:var(--head);font-weight:700;font-size:1.15rem;margin-bottom:12px}
 .vs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
 .team{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:700;font-size:1.1rem}
@@ -48,16 +68,17 @@ table{width:100%;border-collapse:collapse;font-size:.95rem}
 th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--muted);border-top:0}
-@media(max-width:560px){.cols{grid-template-columns:1fr}.form{grid-template-columns:1fr}}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<header class="top"><div>HubScore</div></header>
 <div class="wrap">
   <h1>Analisis H2H Sepak Bola</h1>
-  <p class="sub">Riwayat pertemuan, form terakhir, dan posisi klasemen dua tim.</p>
+  <p class="sub">Pilih liga, lalu ketuk pertandingan untuk melihat H2H dan form.</p>
 
-  <div class="panel form">
-    <div class="full">
+  <div id="home">
+    <div class="panel liga">
       <label for="liga">Liga</label>
       <select id="liga">
         <option value="PL">Premier League</option>
@@ -67,12 +88,18 @@ th{font-weight:500;color:var(--muted);border-top:0}
         <option value="FL1">Ligue 1</option>
       </select>
     </div>
-    <div><label for="tA">Tim A</label><select id="tA" disabled></select></div>
-    <div><label for="tB">Tim B</label><select id="tB" disabled></select></div>
-    <div class="full"><button id="go" disabled>Analisis</button></div>
+    <div class="follow"><span>Also follow us on</span>
+      <a href="https://www.tiktok.com/@hubscore" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>@Hubscore</a>
+      <a href="https://www.instagram.com/hubscore" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.25-3.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg>@Hubscore</a>
+    </div>
+    <div class="dates" id="dates"></div>
+    <div id="list" aria-live="polite"></div>
   </div>
 
-  <div id="out" aria-live="polite"></div>
+  <div id="detail" hidden>
+    <button class="back" id="back">← Kembali ke jadwal</button>
+    <div id="out" aria-live="polite"></div>
+  </div>
 </div>
 
 <script>
@@ -80,6 +107,9 @@ const API = '/.netlify/functions/fd';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+const fmtTime = (d) => new Date(d).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', hour12:false}).replace('.', ':');
+const dayKey = (d) => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+const nm = (t) => t.shortName || t.name;
 
 async function api(path, params = {}) {
   const res = await fetch(API + '?' + new URLSearchParams({path, ...params}));
@@ -97,22 +127,40 @@ function seasonNow() {
   return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1;
 }
 
-let teams = [];
-async function loadTeams() {
-  $('go').disabled = true; $('tA').disabled = $('tB').disabled = true;
-  $('out').innerHTML = '';
+/* ---------- Jadwal ---------- */
+let fixtures = [], groups = {}, order = [];
+
+async function loadFixtures() {
+  $('dates').innerHTML = '';
+  $('list').innerHTML = '<div class="hint">Mengambil jadwal…</div>';
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const from = new Date(), to = new Date(Date.now() + 10 * 864e5);
   try {
-    const data = await api('competitions/' + $('liga').value + '/teams');
-    teams = data.teams.slice().sort((a, b) => a.name.localeCompare(b.name));
-    const opts = teams.map((t) => '<option value="' + t.id + '">' + esc(t.shortName || t.name) + '</option>').join('');
-    $('tA').innerHTML = opts; $('tB').innerHTML = opts;
-    if (teams.length > 1) $('tB').selectedIndex = 1;
-    $('tA').disabled = $('tB').disabled = $('go').disabled = false;
+    const data = await api('competitions/' + $('liga').value + '/matches', {dateFrom: iso(from), dateTo: iso(to)});
+    fixtures = data.matches.filter((m) => m.status === 'SCHEDULED' || m.status === 'TIMED').sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+    groups = {}; order = [];
+    fixtures.forEach((m, i) => { const k = dayKey(m.utcDate); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(i); });
+    if (!order.length) { $('list').innerHTML = '<div class="hint">Belum ada jadwal pertandingan dalam 10 hari ke depan.</div>'; return; }
+    $('dates').innerHTML = order.map((k) => { const d = new Date(fixtures[groups[k][0]].utcDate); return '<button class="date" data-k="' + k + '"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString('id-ID', {month:'short'}) + '</span></button>'; }).join('');
+    showDay(order[0]);
   } catch (e) {
-    $('out').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+    $('list').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
   }
 }
 
+function showDay(k) {
+  document.querySelectorAll('.date').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+  $('list').innerHTML = groups[k].map((i) => {
+    const m = fixtures[i];
+    return '<button class="match" data-i="' + i + '"><div class="row">' +
+      '<div class="t l"><img src="' + esc(m.homeTeam.crest || '') + '" alt=""><span>' + esc(nm(m.homeTeam)) + '</span></div>' +
+      '<span class="vsx">VS</span>' +
+      '<div class="t r"><img src="' + esc(m.awayTeam.crest || '') + '" alt=""><span>' + esc(nm(m.awayTeam)) + '</span></div>' +
+      '</div><div class="time">' + fmtDate(m.utcDate) + ' (' + fmtTime(m.utcDate) + ')</div></button>';
+  }).join('');
+}
+
+/* ---------- Analisis ---------- */
 function view(m, id) {
   const home = m.homeTeam.id === id;
   const gf = home ? m.score.fullTime.home : m.score.fullTime.away;
@@ -129,22 +177,20 @@ function formBlock(t, matches) {
   const ga = last.reduce((s, m) => s + view(m, t.id).ga, 0);
   const n = last.length || 1;
   const chips = last.map((m) => { const r = view(m, t.id).r; return '<span class="chip ' + r + '" title="' + esc(m.homeTeam.shortName + ' ' + m.score.fullTime.home + '-' + m.score.fullTime.away + ' ' + m.awayTeam.shortName) + '">' + label[r] + '</span>'; }).join('');
-  return '<div><b>' + esc(t.shortName || t.name) + '</b><div class="chips">' + (chips || 'Belum ada data') + '</div>' +
+  return '<div><b>' + esc(nm(t)) + '</b><div class="chips">' + (chips || 'Belum ada data') + '</div>' +
     '<div class="note">Gol dicetak ' + (gf / n).toFixed(1) + ' · kebobolan ' + (ga / n).toFixed(1) + ' per laga</div></div>';
 }
 
-async function analyze() {
-  const idA = +$('tA').value, idB = +$('tB').value;
-  const A = teams.find((t) => t.id === idA), B = teams.find((t) => t.id === idB);
-  if (idA === idB) { $('out').innerHTML = '<div class="err">Pilih dua tim yang berbeda.</div>'; return; }
-  $('go').disabled = true; $('go').textContent = 'Mengambil data…';
+async function analyze(A, B) {
+  const idA = A.id, idB = B.id;
+  $('home').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0);
+  $('out').innerHTML = '<div class="hint">Mengambil data…</div>';
   const s = seasonNow(), q = (y) => ({status:'FINISHED', season:y, limit:100});
   const [a0, a1, a2, b0, b1, st] = await Promise.allSettled([
     api('teams/' + idA + '/matches', q(s)), api('teams/' + idA + '/matches', q(s - 1)), api('teams/' + idA + '/matches', q(s - 2)),
     api('teams/' + idB + '/matches', q(s)), api('teams/' + idB + '/matches', q(s - 1)),
     api('competitions/' + $('liga').value + '/standings', {season: s})
   ]);
-  $('go').disabled = false; $('go').textContent = 'Analisis';
 
   const ok = (r) => (r.status === 'fulfilled' ? r.value.matches : []);
   if (a0.status === 'rejected' && b0.status === 'rejected') {
@@ -161,20 +207,19 @@ async function analyze() {
   let table = '';
   if (st.status === 'fulfilled') {
     const rows = (st.value.standings.find((x) => x.type === 'TOTAL') || {}).table || [];
-    const pick = (t) => rows.find((r) => r.team.id === t.id);
-    const tr = (t) => { const r = pick(t); return r ? '<tr><td>' + esc(t.shortName || t.name) + '</td><td>' + r.position + '</td><td>' + r.playedGames + '</td><td>' + r.points + '</td><td>' + (r.goalDifference > 0 ? '+' : '') + r.goalDifference + '</td></tr>' : ''; };
+    const tr = (t) => { const r = rows.find((x) => x.team.id === t.id); return r ? '<tr><td>' + esc(nm(t)) + '</td><td>' + r.position + '</td><td>' + r.playedGames + '</td><td>' + r.points + '</td><td>' + (r.goalDifference > 0 ? '+' : '') + r.goalDifference + '</td></tr>' : ''; };
     table = '<div class="panel"><h2>Klasemen musim ini</h2><table><tr><th>Tim</th><th>Pos</th><th>Main</th><th>Poin</th><th>SG</th></tr>' + tr(A) + tr(B) + '</table></div>';
   }
 
   const missing = [a1, a2, b1].some((r) => r.status === 'rejected');
   $('out').innerHTML =
-    '<div class="panel"><div class="vs"><div class="team"><img src="' + esc(A.crest || '') + '" alt="">' + esc(A.shortName || A.name) + '</div>' +
-    '<div class="team r"><img src="' + esc(B.crest || '') + '" alt="">' + esc(B.shortName || B.name) + '</div></div>' +
-    (n ? '<div class="bar" role="img" aria-label="' + w + ' menang, ' + d + ' seri, ' + l + ' kalah untuk ' + esc(A.shortName || A.name) + '">' +
+    '<div class="panel"><div class="vs"><div class="team"><img src="' + esc(A.crest || '') + '" alt="">' + esc(nm(A)) + '</div>' +
+    '<div class="team r"><img src="' + esc(B.crest || '') + '" alt="">' + esc(nm(B)) + '</div></div>' +
+    (n ? '<div class="bar" role="img" aria-label="' + w + ' menang, ' + d + ' seri, ' + l + ' kalah untuk ' + esc(nm(A)) + '">' +
       '<div style="width:' + pct(w) + '%;background:var(--win)">' + (w || '') + '</div>' +
       '<div style="width:' + pct(d) + '%;background:var(--draw)">' + (d || '') + '</div>' +
       '<div style="width:' + pct(l) + '%;background:var(--loss)">' + (l || '') + '</div></div>' +
-      '<div class="legend"><span>' + esc(A.shortName || A.name) + ' menang ' + w + '</span><span>Seri ' + d + '</span><span>' + esc(B.shortName || B.name) + ' menang ' + l + '</span></div>' +
+      '<div class="legend"><span>' + esc(nm(A)) + ' menang ' + w + '</span><span>Seri ' + d + '</span><span>' + esc(nm(B)) + ' menang ' + l + '</span></div>' +
       '<div class="stats"><div class="stat"><b>' + n + '</b><span>pertemuan</span></div><div class="stat"><b>' + (goals / n).toFixed(1) + '</b><span>gol per laga</span></div><div class="stat"><b>' + Math.max(w, l) + '</b><span>kemenangan terbanyak</span></div></div>' +
       '<ul class="list">' + h2h.slice(0, 5).map((m) => '<li><span>' + fmtDate(m.utcDate) + ' · ' + esc(m.competition.name) + '</span><b>' + esc(m.homeTeam.shortName) + ' ' + m.score.fullTime.home + '–' + m.score.fullTime.away + ' ' + esc(m.awayTeam.shortName) + '</b></li>').join('') + '</ul>'
       : '<p class="note">Belum ada pertemuan di data yang tersedia.</p>') +
@@ -183,9 +228,11 @@ async function analyze() {
     table;
 }
 
-$('liga').addEventListener('change', loadTeams);
-$('go').addEventListener('click', analyze);
-loadTeams();
+$('liga').addEventListener('change', loadFixtures);
+$('dates').addEventListener('click', (e) => { const b = e.target.closest('.date'); if (b) showDay(b.dataset.k); });
+$('list').addEventListener('click', (e) => { const b = e.target.closest('.match'); if (b) { const m = fixtures[+b.dataset.i]; analyze(m.homeTeam, m.awayTeam); } });
+$('back').addEventListener('click', () => { $('detail').hidden = true; $('home').hidden = false; });
+loadFixtures();
 </script>
 </body>
 </html>
